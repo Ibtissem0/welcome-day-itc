@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Color Match — Creative Zone by ITC</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1: #fff1f0;
+    --bg2: #f0f7ff;
+    --card-bg: rgba(255,255,255,0.85);
+    --accent1: #ff6b6b;
+    --accent2: #6b8bff;
+    --glass: rgba(255,255,255,0.6);
+    --radius: 18px;
+    --shadow: 0 8px 30px rgba(16,24,40,0.12);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(1200px 600px at 10% 10%, #fff7f4 0%, transparent 10%),
+                radial-gradient(1000px 600px at 90% 90%, #f3f9ff 0%, transparent 12%),
+                linear-gradient(180deg,var(--bg1),var(--bg2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px;
+    color:#102a43;
+  }
+
+  .stage{
+    width:100%;
+    max-width:1100px;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:28px;
+    align-items:start;
+  }
+
+  .card{
+    background:var(--card-bg);
+    border-radius:var(--radius);
+    padding:20px;
+    box-shadow:var(--shadow);
+    backdrop-filter: blur(6px) saturate(120%);
+    border: 1px solid rgba(255,255,255,0.6);
+  }
+
+  header.site-header{
+    grid-column: 1 / -1;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:6px;
+  }
+  .logo {
+    width:56px;height:56px;border-radius:12px;
+    background:linear-gradient(135deg,var(--accent1),#ffc371);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;
+    box-shadow:0 6px 18px rgba(255,107,107,0.22);
+    font-size:18px;
+  }
+  header h1{margin:0;font-size:20px}
+  header p{margin:0;color:rgba(16,42,67,0.6);font-size:13px}
+
+  /* left big panel */
+  .play-area{ display:flex; flex-direction:column; align-items:center; gap:12px; padding:18px; }
+  .target-row{ display:flex; gap:18px; align-items:center; width:100%; justify-content:center; }
+  .swatch {
+    width:110px; height:110px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 8px 20px rgba(16,24,40,0.08);
+    border: 4px solid rgba(255,255,255,0.75);
+    font-weight:700; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,0.12);
+  }
+  .meta { text-align:center; font-size:13px; color:#254151; }
+  .meta small{ display:block; color:#376b7e; font-weight:600; }
+
+  /* wheel canvas */
+  #wheelWrap { position:relative; display:flex; align-items:center; justify-content:center; }
+  canvas#wheel {
+    width:420px; height:420px; border-radius:999px; cursor:crosshair;
+    box-shadow: 0 12px 30px rgba(16,24,40,0.08);
+    border: 6px solid #ffffffaa;
+    background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.02) 0 2deg, transparent 2deg 4deg);
+    touch-action: none;
+  }
+  .picker-row{ display:flex; gap:12px; align-items:center; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+
+  button{
+    appearance:none; border:0; padding:10px 16px; border-radius:12px; cursor:pointer; font-weight:700;
+    background: linear-gradient(90deg, #5661ff, #9ad0ff); color: white; box-shadow: 0 6px 18px rgba(86,97,255,0.18);
+  }
+  button.secondary{
+    background: linear-gradient(90deg,#fff,#f2f7ff); color:#16324a; box-shadow:none; border:1px solid rgba(19,34,56,0.06);
+  }
+
+  /* right side panel */
+  .info-panel { display:flex; flex-direction:column; gap:14px; padding:18px; }
+  .info-row{ display:flex; gap:12px; align-items:center; justify-content:space-between; }
+  .small-swatch{ width:74px; height:74px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff }
+  .stat{ font-size:13px; color:#123; }
+  .score { font-size:28px; font-weight:800; color:#0b2540; }
+  .feedback { padding:10px 12px; border-radius:10px; background:linear-gradient(90deg,#f0fff6,#e6f7ff); color:#064a3b; font-weight:700; }
+
+  .controls{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  footer{ grid-column: 1 / -1; text-align:center; color:rgba(16,42,67,0.55); font-size:13px; margin-top:8px; }
+
+  @media (max-width:980px){
+    .stage{ grid-template-columns: 1fr; }
+    canvas#wheel{ width:320px; height:320px }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <header class="site-header">
+    <div class="logo">ITC</div>
+    <div>
+      <h1>Color Match — Creative Zone by ITC</h1>
+      <p>How close can you match the target color? Click the wheel or drag to choose.</p>
+    </div>
+  </header>
+
+  <section class="card play-area">
+    <div class="target-row">
+      <div>
+        <div style="font-size:13px;color:#567">Target Color</div>
+        <div id="targetSwatch" class="swatch" style="background:#FF6B6B"><span id="targetHex">#FF6B6B</span></div>
+      </div>
+
+      <div>
+        <div style="font-size:13px;color:#567">Your Color</div>
+        <div id="chosenSwatch" class="swatch" style="background:#FFFFFF;color:#142"> <span id="chosenHex">#FFFFFF</span></div>
+      </div>
+    </div>
+
+    <div id="wheelWrap">
+      <canvas id="wheel" width="840" height="840" aria-label="Color wheel for picking"></canvas>
+    </div>
+
+    <div class="picker-row">
+      <input id="colorInput" type="color" style="width:56px;height:40px;border-radius:8px;border:none;cursor:pointer">
+      <div class="controls">
+        <button id="newBtn">New Color</button>
+        <button id="checkBtn" class="secondary">Check Match</button>
+        <button id="nextBtn" class="secondary">Next Round</button>
+      </div>
+    </div>
+
+    <div id="result" style="width:100%;text-align:center;margin-top:10px;font-weight:700"></div>
+  </section>
+
+  <aside class="card info-panel">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="stat">Round time</div>
+          <div style="font-weight:700;color:#154">30s</div>
+        </div>
+        <div>
+          <div class="stat">Score</div>
+          <div class="score" id="score">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="stat">Distance (normalized)</div>
+      <div id="distance" style="font-weight:800">-</div>
+    </div>
+
+    <div>
+      <div class="stat">Similarity</div>
+      <div id="similarity" style="font-weight:800">-</div>
+    </div>
+
+    <div>
+      <div class="stat">Feedback</div>
+      <div id="feedback" class="feedback">Press <strong>New Color</strong> to start!</div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button id="resetBtn" class="secondary">Reset Score</button>
+      <button id="helpBtn" class="secondary">How to play</button>
+    </div>
+  </aside>
+
+  <footer>Made with 💛 by ITC Creative Zone — Welcome Day</footer>
+</div>
+
+<script>
+/* ====== Utilities ====== */
+function hexToRgb(hex){
+  hex = hex.replace('#','');
+  if(hex.length===3) hex = hex.split('').map(c=>c+c).join('');
+  const n = parseInt(hex,16);
+  return {r:(n>>16)&255, g:(n>>8)&255, b:n&255};
+}
+function rgbToHex({r,g,b}){
+  return '#'+[r,g,b].map(v=> Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function rgbDistance(a,b){
+  const dr=(a.r-b.r)/255, dg=(a.g-b.g)/255, db=(a.b-b.b)/255;
+  return Math.sqrt(dr*dr+dg*dg+db*db); // 0..~1.732
+}
+function similarityPercent(dist){
+  const max = Math.sqrt(3);
+  return Math.round(Math.max(0, 1 - dist/max)*100);
+}
+function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+
+/* ====== Color wheel (canvas) ====== */
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height, CX = W/2, CY = H/2, R = Math.min(W,H)/2 - 4;
+
+function drawColorWheel(){
+  const img = ctx.createImageData(W,H);
+  const data = img.data;
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const dx = x - CX, dy = y - CY;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      const idx = (y*W + x)*4;
+      if(d <= R){
+        let angle = Math.atan2(dy,dx);
+        let hue = (angle * 180/Math.PI + 360) % 360;
+        let sat = d / R;
+        let v = 1;
+        // HSV -> RGB
+        const c = v*sat;
+        const xk = c*(1 - Math.abs(((hue/60)%2) - 1));
+        let r1=0,g1=0,b1=0;
+        if(hue<60){ r1=c; g1=xk; b1=0; }
+        else if(hue<120){ r1=xk; g1=c; b1=0; }
+        else if(hue<180){ r1=0; g1=c; b1=xk; }
+        else if(hue<240){ r1=0; g1=xk; b1=c; }
+        else if(hue<300){ r1=xk; g1=0; b1=c; }
+        else { r1=c; g1=0; b1=xk; }
+        const m = v - c;
+        const r = Math.round((r1+m)*255), g = Math.round((g1+m)*255), b = Math.round((b1+m)*255);
+        data[idx]=r; data[idx+1]=g; data[idx+2]=b; data[idx+3]=255;
+      } else {
+        data[idx]=250; data[idx+1]=250; data[idx+2]=250; data[idx+3]=0;
+      }
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+drawColorWheel();
+
+/* ====== Game state ====== */
+const targetSwatch = document.getElementById('targetSwatch');
+const chosenSwatch = document.getElementById('chosenSwatch');
+const targetHexEl = document.getElementById('targetHex');
+const chosenHexEl = document.getElementById('chosenHex');
+const resultEl = document.getElementById('result');
+const distanceEl = document.getElementById('distance');
+const similarityEl = document.getElementById('similarity');
+const feedbackEl = document.getElementById('feedback');
+const scoreEl = document.getElementById('score');
+const colorInput = document.getElementById('colorInput');
+
+let targetColor = '#FF6B6B';
+let chosenColor = '#FFFFFF';
+let score = 0;
+let roundActive = false;
+let timer = null;
+let roundSeconds = 30;
+
+/* helpers to set UI */
+function setTarget(hex){
+  targetColor = hex.toUpperCase();
+  targetSwatch.style.background = targetColor;
+  targetHexEl.textContent = targetColor;
+}
+function setChosen(hex){
+  chosenColor = hex.toUpperCase();
+  chosenSwatch.style.background = chosenColor;
+  chosenHexEl.textContent = chosenColor;
+}
+
+/* create random vivid color */
+function randomHex(){
+  const hue = Math.floor(Math.random()*360);
+  const sat = 0.65 + Math.random()*0.35;
+  const v = 1;
+  // HSV->RGB
+  const c = v*sat;
+  const x = c*(1 - Math.abs(((hue/60)%2) - 1));
+  let r1=0,g1=0,b1=0;
+  if(hue<60){ r1=c; g1=x; b1=0; }
+  else if(hue<120){ r1=x; g1=c; b1=0; }
+  else if(hue<180){ r1=0; g1=c; b1=x; }
+  else if(hue<240){ r1=0; g1=x; b1=c; }
+  else if(hue<300){ r1=x; g1=0; b1=c; }
+  else { r1=c; g1=0; b1=x; }
+  const m = v - c;
+  const r = Math.round((r1+m)*255), g = Math.round((g1+m)*255), b = Math.round((b1+m)*255);
+  return rgbToHex({r,g,b});
+}
+
+/* wheel interaction */
+function pickFromCanvas(clientX, clientY){
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.round((clientX - rect.left) * (W / rect.width));
+  const y = Math.round((clientY - rect.top) * (H / rect.height));
+  const p = ctx.getImageData(x,y,1,1).data;
+  if(p[3] === 0) return; // outside wheel
+  const hex = rgbToHex({r:p[0], g:p[1], b:p[2]});
+  setChosen(hex);
+  colorInput.value = hex;
+}
+let mouseDown = false;
+canvas.addEventListener('pointerdown', (e)=>{ mouseDown=true; pickFromCanvas(e.clientX,e.clientY); });
+canvas.addEventListener('pointermove', (e)=>{ if(mouseDown) pickFromCanvas(e.clientX,e.clientY); });
+window.addEventListener('pointerup', ()=> mouseDown=false);
+
+/* color input */
+colorInput.addEventListener('input', (e)=> setChosen(e.target.value.toUpperCase()));
+
+/* buttons */
+document.getElementById('newBtn').addEventListener('click', ()=> {
+  if(timer) clearInterval(timer);
+  startRound();
+});
+document.getElementById('checkBtn').addEventListener('click', computeResult);
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  if(timer) clearInterval(timer);
+  startRound();
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  score = 0; scoreEl.textContent = score;
+  feedbackEl.textContent = "Score reset. Press New Color to play!";
+  distanceEl.textContent = "-"; similarityEl.textContent = "-";
+});
+
+/* help */
+document.getElementById('helpBtn').addEventListener('click', ()=> alert(
+  "How to play:\\n1) Press New Color to show a target.\\n2) Click/drag on the color wheel or use the color input to pick a color.\\n3) Press Check Match to see similarity and earn points."
+));
+
+/* round timer */
+function startRound(){
+  setTarget(randomHex());
+  setChosen('#FFFFFF');
+  distanceEl.textContent = "-"; similarityEl.textContent = "-";
+  feedbackEl.textContent = "Pick a color from the wheel or use the picker — then press Check Match.";
+  resultEl.textContent = "";
+  roundActive = true;
+  let remaining = roundSeconds;
+  // small visible timer in feedback
+  feedbackEl.textContent = `Round started — you have ${remaining}s. Pick a color and press Check Match.`;
+  timer = setInterval(()=>{
+    remaining--;
+    if(remaining <= 0){
+      clearInterval(timer);
+      roundActive = false;
+      feedbackEl.textContent = "Time's up! Press Check Match or Next Round.";
+    } else {
+      feedbackEl.textContent = `Round in progress — ${remaining}s left.`;
+    }
+  }, 1000);
+}
+
+/* compute distance/similarity and update score */
+function computeResult(){
+  const a = hexToRgb(targetColor);
+  const b = hexToRgb(chosenColor);
+  const dist = rgbDistance(a,b);
+  const sim = similarityPercent(dist);
+  distanceEl.textContent = dist.toFixed(3);
+  similarityEl.textContent = sim + "%";
+
+  let message = "Try again!";
+  let gained = 0;
+  if(sim >= 90){ message = "🔥 Perfect match! Amazing eye."; gained = 5; }
+  else if(sim >= 75){ message = "✨ Excellent! Very close."; gained = 3; }
+  else if(sim >= 50){ message = "👍 Good match."; gained = 2; }
+  else if(sim >= 30){ message = "🙂 Not bad — keep trying."; gained = 1; }
+  else { message = "😅 That's far — try another."; gained = 0; }
+
+  feedbackEl.textContent = message + (gained ? ` +${gained} pts` : "");
+  score += gained;
+  scoreEl.textContent = score;
+  roundActive = false;
+  if(timer) { clearInterval(timer); timer = null; }
+}
+
+/* init UI */
+setTarget(targetColor);
+setChosen(chosenColor);
+scoreEl.textContent = score;
+feedbackEl.textContent = "Press New Color to start!";
+</script>
+
+</body>
+</html>
